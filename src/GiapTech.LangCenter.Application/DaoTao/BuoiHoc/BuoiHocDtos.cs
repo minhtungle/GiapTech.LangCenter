@@ -1,3 +1,4 @@
+using GiapTech.LangCenter.Application.TienDo;
 using FluentValidation;
 using GiapTech.LangCenter.Application.Common.Exceptions;
 using GiapTech.LangCenter.Application.Common.Interfaces;
@@ -519,6 +520,8 @@ public class XoaBuoiHocHandler(IAppDbContext db, IPhamViLopHoc phamVi)
         lop.NgayKetThuc = conLai.Count == 0 ? null : conLai.Max(x => x.KetThuc);
 
         await db.SaveChangesAsync(ct);
+
+        await GhiNhanMocTienDo.ChoLop(db, buoi.LopHocId, ct);
     }
 }
 
@@ -691,6 +694,8 @@ public class DatTrangThaiBuoiHocHandler(IAppDbContext db, IPhamViLopHoc phamVi)
 
         buoi.TrangThai = request.TrangThai;
         await db.SaveChangesAsync(ct);
+
+        await GhiNhanMocTienDo.ChoLop(db, buoi.LopHocId, ct);
     }
 }
 
@@ -711,5 +716,7 @@ public class HuyBuoiHocHandler(IAppDbContext db, IPhamViLopHoc phamVi)
 
         buoi.TrangThai = TrangThaiBuoiHoc.DaHuy;
         await db.SaveChangesAsync(ct);
+
+        await GhiNhanMocTienDo.ChoLop(db, buoi.LopHocId, ct);
     }
 }

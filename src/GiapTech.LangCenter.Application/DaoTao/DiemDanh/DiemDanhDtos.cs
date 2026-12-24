@@ -1,3 +1,4 @@
+using GiapTech.LangCenter.Application.TienDo;
 using FluentValidation;
 using GiapTech.LangCenter.Application.Common.Exceptions;
 using GiapTech.LangCenter.Application.Common.Interfaces;
@@ -174,6 +175,8 @@ public class GhiDiemDanhHandler(IAppDbContext db, IPhamViLopHoc phamVi, ICurrent
         }
 
         await db.SaveChangesAsync(ct);
+
+        await GhiNhanMocTienDo.ChoLop(db, buoi.LopHocId, ct);
     }
 }
 
@@ -225,6 +228,8 @@ public class ChotBuoiHocHandler(IAppDbContext db, IPhamViLopHoc phamVi, ICurrent
 
         buoi.TrangThai = TrangThaiBuoiHoc.DaHoanThanh;
         await db.SaveChangesAsync(ct);
+
+        await GhiNhanMocTienDo.ChoLop(db, buoi.LopHocId, ct);
     }
 }
 

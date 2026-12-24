@@ -94,7 +94,9 @@ public record LuuChamSocCommand(
     DateTimeOffset ThoiDiem,
     HinhThucChamSoc HinhThuc,
     string NoiDung,
-    TrangThaiKhachHang TrangThaiSau) : IRequest<Guid>;
+    TrangThaiKhachHang TrangThaiSau,
+    /// <summary>Lần chăm sóc này hoàn thành việc của mốc tiến độ nào (FR-33). Chỉ khi tạo.</summary>
+    Guid? MocTienDoId = null) : IRequest<Guid>;
 
 public class LuuChamSocValidator : AbstractValidator<LuuChamSocCommand>
 {
@@ -134,6 +136,15 @@ public class LuuChamSocHandler(IAppDbContext db, ICurrentUser currentUser)
                 NguoiPhuTrachId = currentUser.UserId
             };
             db.LichSuChamSocs.Add(ls);
+
+            if (request.MocTienDoId is { } mocId)
+            {
+                var moc = await db.MocTienDos.FirstOrDefaultAsync(
+                              m => m.Id == mocId && m.KhachHangId == request.KhachHangId, ct)
+                          ?? throw new KhongTimThayException($"MocTienDo {mocId}");
+                moc.LichSuChamSoc = ls;
+                moc.DaDocLuc ??= DateTimeOffset.UtcNow;
+            }
         }
 
         ls.ThoiDiem = request.ThoiDiem;

@@ -419,6 +419,43 @@ public class LuuDangKyHandler(IAppDbContext db, ICurrentUser currentUser)
     }
 }
 
+/// <summary>
+/// Sửa **riêng số cam kết** của một đơn, từ tab Lịch sử đơn hàng.
+///
+/// Tách khỏi <see cref="LuuDangKyCommand"/> vì lệnh đó ghi đè cả mặt hàng, ngày, phương thức,
+/// ghi chú — tab này không có đủ các trường ấy để gửi lại (quy tắc #1).
+///
+/// Trạng thái "đã đóng đủ / còn thiếu" tính động từ số này nên tự đổi theo.
+/// </summary>
+public record SuaCamKetCommand(Guid Id, decimal SoTien) : IRequest;
+
+public class SuaCamKetValidator : AbstractValidator<SuaCamKetCommand>
+{
+    public SuaCamKetValidator()
+    {
+        RuleFor(x => x.SoTien).GreaterThanOrEqualTo(0).WithErrorCode("SO_TIEN_KHONG_HOP_LE");
+    }
+}
+
+public class SuaCamKetHandler(IAppDbContext db) : IRequestHandler<SuaCamKetCommand>
+{
+    public async Task Handle(SuaCamKetCommand request, CancellationToken ct)
+    {
+        var dk = await db.DangKyKhoaHocs.FirstOrDefaultAsync(d => d.Id == request.Id, ct)
+                 ?? throw new KhongTimThayException($"DangKyKhoaHoc {request.Id}");
+
+        // Cam kết thấp hơn tiền đã nhận làm "còn thiếu" âm — cùng chốt với lệnh ghi thu.
+        var daThu = await db.ThuTienDangKys
+            .Where(t => t.DangKyId == dk.Id)
+            .SumAsync(t => t.SoTien, ct);
+        if (daThu > request.SoTien)
+            throw new AppException("THU_VUOT_CAM_KET");
+
+        dk.SoTien = request.SoTien;
+        await db.SaveChangesAsync(ct);
+    }
+}
+
 public record XoaDangKyCommand(Guid Id) : IRequest;
 
 public class XoaDangKyHandler(IAppDbContext db) : IRequestHandler<XoaDangKyCommand>

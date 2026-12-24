@@ -8,6 +8,19 @@ Tiến độ và lộ trình: [`docs/01-tong-quan/ke-hoach.md`](docs/01-tong-qua
 
 ## [Unreleased]
 
+### Added — Tiến độ học theo mốc (FR-33, 24/12/2026)
+
+Mốc 25/50/75/100% theo số buổi lớp đã dạy; chuông thông báo cho người mang khách về; việc cần
+chăm gắn với lịch sử chăm sóc; tab Tiến độ học trong Thống kê CRM.
+
+Migration `ThemMocTienDo` chỉ thêm bảng `MOC_TIEN_DO` và ghi nhận im lặng các mốc lớp đang
+chạy đã qua — không sửa dữ liệu cũ.
+
+### Added — Sửa số cam kết của đơn ở tab Lịch sử đơn hàng (24/12/2026)
+
+Nút bút chì cạnh số cam kết; trạng thái đóng đủ / còn thiếu tự tính lại.
+Endpoint mới `PUT /api/v1/doanh-thu/{id}/cam-ket`, không đổi schema.
+
 ### Security — Vá 2 lỗ hổng thư viện, rà soát toàn hệ thống (18/10/2026)
 
 Rà soát lần 2 (lần 1 ngày 22/09 chỉ soi luồng đăng nhập; từ đó thêm email, phôi tài liệu,

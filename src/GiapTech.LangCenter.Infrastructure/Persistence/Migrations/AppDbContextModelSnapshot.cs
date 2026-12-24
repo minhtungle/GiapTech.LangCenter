@@ -2264,6 +2264,112 @@ namespace GiapTech.LangCenter.Infrastructure.Migrations
                     b.ToTable("MAU_EMAIL", (string)null);
                 });
 
+            modelBuilder.Entity("GiapTech.LangCenter.Domain.Entities.MocTienDo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<DateTimeOffset?>("DaDocLuc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("da_doc_luc");
+
+                    b.Property<bool>("GuiThongBao")
+                        .HasColumnType("boolean")
+                        .HasColumnName("gui_thong_bao");
+
+                    b.Property<Guid>("HocVienId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hoc_vien_id");
+
+                    b.Property<Guid?>("KhachHangId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("khach_hang_id");
+
+                    b.Property<Guid?>("LichSuChamSocId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lich_su_cham_soc_id");
+
+                    b.Property<Guid>("LopHocId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lop_hoc_id");
+
+                    b.Property<int>("Moc")
+                        .HasColumnType("integer")
+                        .HasColumnName("moc");
+
+                    b.Property<Guid?>("NguoiNhanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("nguoi_nhan_id");
+
+                    b.Property<int>("SoBuoiCoMat")
+                        .HasColumnType("integer")
+                        .HasColumnName("so_buoi_co_mat");
+
+                    b.Property<int>("SoBuoiDaDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("so_buoi_da_day");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("ThoiDiemDat")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("thoi_diem_dat");
+
+                    b.Property<int>("TongSoBuoi")
+                        .HasColumnType("integer")
+                        .HasColumnName("tong_so_buoi");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_moc_tien_do");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("ix_moc_tien_do_created_by_id");
+
+                    b.HasIndex("HocVienId")
+                        .HasDatabaseName("ix_moc_tien_do_hoc_vien_id");
+
+                    b.HasIndex("KhachHangId")
+                        .HasDatabaseName("ix_moc_tien_do_khach_hang_id");
+
+                    b.HasIndex("LichSuChamSocId")
+                        .HasDatabaseName("ix_moc_tien_do_lich_su_cham_soc_id");
+
+                    b.HasIndex("NguoiNhanId")
+                        .HasDatabaseName("ix_moc_tien_do_nguoi_nhan_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_moc_tien_do_tenant_id");
+
+                    b.HasIndex("UpdatedById")
+                        .HasDatabaseName("ix_moc_tien_do_updated_by_id");
+
+                    b.HasIndex("LopHocId", "HocVienId", "Moc")
+                        .IsUnique()
+                        .HasDatabaseName("ux_moc_tien_do_lop_hoc_vien_moc");
+
+                    b.ToTable("MOC_TIEN_DO", (string)null);
+                });
+
             modelBuilder.Entity("GiapTech.LangCenter.Domain.Entities.MucLdp", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5209,6 +5315,67 @@ namespace GiapTech.LangCenter.Infrastructure.Migrations
                         .HasConstraintName("fk_mau_email_nguoi_dungs_updated_by_id");
 
                     b.Navigation("CreatedBy");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("GiapTech.LangCenter.Domain.Entities.MocTienDo", b =>
+                {
+                    b.HasOne("GiapTech.LangCenter.Domain.Entities.NguoiDung", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_moc_tien_do_nguoi_dungs_created_by_id");
+
+                    b.HasOne("GiapTech.LangCenter.Domain.Entities.NguoiDung", "HocVien")
+                        .WithMany()
+                        .HasForeignKey("HocVienId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_moc_tien_do_nguoi_dungs_hoc_vien_id");
+
+                    b.HasOne("GiapTech.LangCenter.Domain.Entities.KhachHang", "KhachHang")
+                        .WithMany()
+                        .HasForeignKey("KhachHangId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_moc_tien_do_khach_hang_khach_hang_id");
+
+                    b.HasOne("GiapTech.LangCenter.Domain.Entities.LichSuChamSoc", "LichSuChamSoc")
+                        .WithMany()
+                        .HasForeignKey("LichSuChamSocId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_moc_tien_do_lich_su_cham_soc_lich_su_cham_soc_id");
+
+                    b.HasOne("GiapTech.LangCenter.Domain.Entities.LopHoc", "LopHoc")
+                        .WithMany()
+                        .HasForeignKey("LopHocId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_moc_tien_do_lop_hoc_lop_hoc_id");
+
+                    b.HasOne("GiapTech.LangCenter.Domain.Entities.NguoiDung", "NguoiNhan")
+                        .WithMany()
+                        .HasForeignKey("NguoiNhanId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_moc_tien_do_nguoi_dungs_nguoi_nhan_id");
+
+                    b.HasOne("GiapTech.LangCenter.Domain.Entities.NguoiDung", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_moc_tien_do_nguoi_dungs_updated_by_id");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("HocVien");
+
+                    b.Navigation("KhachHang");
+
+                    b.Navigation("LichSuChamSoc");
+
+                    b.Navigation("LopHoc");
+
+                    b.Navigation("NguoiNhan");
 
                     b.Navigation("UpdatedBy");
                 });

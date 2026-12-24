@@ -25,6 +25,7 @@ public class AppDbContext(
     public DbSet<LienHeLanding> LienHeLandings => Set<LienHeLanding>();
     public DbSet<MauEmail> MauEmails => Set<MauEmail>();
     public DbSet<LichSuEmail> LichSuEmails => Set<LichSuEmail>();
+    public DbSet<MocTienDo> MocTienDos => Set<MocTienDo>();
     public DbSet<PhoiTaiLieu> PhoiTaiLieus => Set<PhoiTaiLieu>();
     public DbSet<BanXuatPhoi> BanXuatPhois => Set<BanXuatPhoi>();
     public DbSet<NguoiDung> NguoiDungs => Set<NguoiDung>();

@@ -2,6 +2,7 @@ using Asp.Versioning;
 using GiapTech.LangCenter.Application.Common.Interfaces;
 using GiapTech.LangCenter.Application.QuanTri.ThietLap;
 using GiapTech.LangCenter.Application.DaoTao.ThongKe;
+using GiapTech.LangCenter.Application.TienDo;
 using GiapTech.LangCenter.Domain.Common;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -142,5 +143,24 @@ public class ToiController(
             .Select(x => new QuyenCuaToi(x.ChucNang, x.HanhDong.ToString()))
             .OrderBy(x => x.ChucNang).ThenBy(x => x.HanhDong)
             .ToList());
+    }
+
+    /// <summary>FR-33 — hộp thông báo tiến độ học của chính người đang gọi.</summary>
+    [HttpGet("thong-bao")]
+    public async Task<ActionResult<HopThongBaoDto>> ThongBao(CancellationToken ct)
+        => Ok(await sender.Send(new LayThongBaoCuaToiQuery(), ct));
+
+    [HttpPost("thong-bao/{id:guid}/da-doc")]
+    public async Task<IActionResult> DaDoc(Guid id, CancellationToken ct)
+    {
+        await sender.Send(new DanhDauDaDocCommand(id), ct);
+        return NoContent();
+    }
+
+    [HttpPost("thong-bao/da-doc-tat-ca")]
+    public async Task<IActionResult> DaDocTatCa(CancellationToken ct)
+    {
+        await sender.Send(new DanhDauDaDocCommand(null), ct);
+        return NoContent();
     }
 }

@@ -9,6 +9,7 @@ import { SelectTimKiem, SelectTimKiemNhieu } from '@/components/ui/SelectTimKiem
 import {
   DuongThoiGian, KhungBieuDo, OSo, Pheu, ThanhNgang, tienDayDu, tienGon,
 } from '@/components/bieu-do'
+import { ThongKeTienDo } from './ThongKeTienDo'
 
 interface PhanBo {
   id: string | null
@@ -96,6 +97,34 @@ const KHOANG_MAC_DINH = () => {
  * - Không có biểu đồ hai trục — hai thang đo ghép vào một khung sẽ bịa ra tương quan.
  */
 export default function ThongKe() {
+  const { t } = useTranslation()
+  const [tab, setTab] = useState<'doanhThu' | 'tienDo'>('doanhThu')
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex w-fit flex-wrap gap-1 rounded-lg border border-border p-1">
+        {(['doanhThu', 'tienDo'] as const).map((x) => (
+          <button
+            key={x}
+            type="button"
+            onClick={() => setTab(x)}
+            className={
+              'rounded-md px-3 py-1.5 text-sm font-medium transition-colors '
+              + (tab === x
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted')
+            }
+          >
+            {t(`tienDo.tab.${x}`)}
+          </button>
+        ))}
+      </div>
+      {tab === 'doanhThu' ? <ThongKeDoanhThu /> : <ThongKeTienDo />}
+    </div>
+  )
+}
+
+function ThongKeDoanhThu() {
   const { t } = useTranslation()
   const macDinh = KHOANG_MAC_DINH()
   const [tuNgay, setTuNgay] = useState(macDinh.tuNgay)

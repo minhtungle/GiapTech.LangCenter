@@ -1,3 +1,4 @@
+using GiapTech.LangCenter.Application.TienDo;
 using Asp.Versioning;
 using GiapTech.LangCenter.API.Authorization;
 using GiapTech.LangCenter.Application.Common.Models;
@@ -368,6 +369,16 @@ public class DoanhThuController(ISender sender) : ControllerBase
         Guid id, [FromBody] LuuDangKyCommand command, CancellationToken ct)
         => Ok(await sender.Send(command with { Id = id }, ct));
 
+    /// <summary>Sửa riêng số cam kết của đơn — các trường khác giữ nguyên.</summary>
+    [HttpPut("{id:guid}/cam-ket")]
+    [RequirePermission(ChucNang.DoanhThu, HanhDong.Sua)]
+    public async Task<IActionResult> SuaCamKet(
+        Guid id, [FromBody] SuaCamKetCommand command, CancellationToken ct)
+    {
+        await sender.Send(command with { Id = id }, ct);
+        return NoContent();
+    }
+
     [HttpDelete("{id:guid}")]
     [RequirePermission(ChucNang.DoanhThu, HanhDong.Xoa)]
     public async Task<IActionResult> Xoa(Guid id, CancellationToken ct)
@@ -431,4 +442,13 @@ public class DoanhThuController(ISender sender) : ControllerBase
         [FromQuery] List<Guid>? chiMuc = null,
         CancellationToken ct = default)
         => Ok(await sender.Send(new LayThongKeCrmQuery(tuNgay, denNgay, loai, chiMuc), ct));
+
+    /// <summary>FR-33 — thống kê tiến độ học theo mốc. Không có số tiền.</summary>
+    [HttpGet("~/api/v{version:apiVersion}/thong-ke-crm/tien-do")]
+    [RequirePermission(ChucNang.ThongKeDoanhThu, HanhDong.Xem)]
+    public async Task<ActionResult<ThongKeTienDoDto>> ThongKeTienDo(
+        [FromQuery] Guid? nguoiPhuTrachId, [FromQuery] Guid? lopHocId,
+        [FromQuery] Guid? khoaHocId, CancellationToken ct)
+        => Ok(await sender.Send(
+            new LayThongKeTienDoQuery(nguoiPhuTrachId, lopHocId, khoaHocId), ct));
 }

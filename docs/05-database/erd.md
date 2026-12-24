@@ -1,6 +1,6 @@
 # ERD — Mô hình dữ liệu
 
-**54 bảng**, PostgreSQL (đếm bằng `information_schema` ngày 09/10/2026, sau khi thêm
+**55 bảng** (thêm `MOC_TIEN_DO` 24/12/2026), PostgreSQL (đếm bằng `information_schema` ngày 09/10/2026, sau khi thêm
 `LICH_SU_EMAIL`, `PHOI_TAI_LIEU` và `BAN_XUAT_PHOI`). Mọi cột chuỗi có `HasMaxLength` (canh bởi
 `MoiEntityPhaiCoConfigTests`); ngoại lệ duy nhất là hai cột JSON của `NHAT_KY_HE_THONG`. Nội dung dưới đây khớp với schema thật (kiểm bằng
 `information_schema` sau khi áp toàn bộ migration), không phải bản thiết kế trên giấy.
@@ -184,6 +184,7 @@ không phân công được họ vào lớp cũ nữa.
 | `SAN_PHAM` | Vật phẩm bán kèm: sách, học cụ. `don_vi_tinh` ("quyển", "bộ") chỉ để đọc. Bảng RIÊNG chứ không gộp `KHOA_HOC` kèm cột `loai`: gộp thì `so_buoi` luôn NULL cho sách và mọi query khoá phải nhớ `WHERE loai` |
 | `LICH_SU_CHAM_SOC` | Từng lần liên hệ: `thoi_diem`, `hinh_thuc`, `noi_dung`, `nguoi_phu_trach_id` (từ token), **`trang_thai_sau`**. Trạng thái phễu hiện tại = `trang_thai_sau` của dòng **mới nhất** — không lưu cột trên `KHACH_HANG` để hai chỗ không lệch nhau |
 | `THU_TIEN_DANG_KY` | Tiền **thật đã nhận** cho một đăng ký, khách đóng nhiều đợt. Cùng đơn vị tiền với đăng ký. Còn thiếu = cam kết − tổng thu, **tính động**. Cột `xac_nhan_du_tien` (05/10/2026) là thứ KHÁC: phép trừ nói "còn thiếu bao nhiêu TIỀN", cờ này nói "trung tâm còn đòi nữa không" — hai câu lệch nhau khi miễn phần lẻ, giảm giá sau khi chốt, xoá nợ. Thống kê công nợ và nhắc nợ đọc cờ, không đọc phép trừ |
+| `MOC_TIEN_DO` | **Mốc tiến độ học** (FR-33): `lop_hoc_id`, `hoc_vien_id`, `moc` — **UNIQUE** cả ba; ảnh chụp số buổi; `nguoi_nhan_id`, `gui_thong_bao`, `da_doc_luc`, `lich_su_cham_soc_id`. Một dòng là vết đạt mốc, thông báo và việc cần chăm. Xoá lớp/học viên: Cascade; xoá khách, người nhận, lần chăm sóc: SetNull |
 | `NGON_NGU` | Danh mục ngôn ngữ giảng dạy (11/10/2026): `ten` **UNIQUE trong tenant**, `thu_tu` (thứ tự hiện trong ô chọn), `dang_dung`. Bảng riêng chứ không enum trong mã: mỗi trung tâm dạy một bộ ngôn ngữ khác nhau và bộ đó đổi theo thời gian — enum thì mỗi lần đổi phải sửa mã và triển khai lại. `KHOA_HOC`/`SAN_PHAM` trỏ tới bằng FK thay vì lưu chuỗi: đổi tên là một lần ghi, và không có chuyện gõ sai hoa thường làm bộ lọc tách đôi |
 | `YEU_CAU_XEP_LOP` | **Cầu nối CRM → LMS** (FR-21). Một đơn **nhiều lần gửi**: `lan_gui` (số thứ tự), `trang_thai` (`DangCho`/`DaXep`/`DaHuy`/`TuChoi`), `ghi_chu` (người gửi viết cho bên đào tạo), `ly_do_tu_choi`, `nguoi_gui_id` · `nguoi_duyet_id` · `thoi_diem_gui` · `thoi_diem_xu_ly`, `lop_hoc_id` nullable, `hoc_vien_id` (hồ sơ tự tạo từ dữ liệu khách nếu chưa có). Bảng riêng chứ không phải cột trạng thái trên đơn: giữ được **ai gửi · ai xử lý · lúc nào · vào lớp nào**, và giữ đủ mọi lần gửi |
 

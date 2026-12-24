@@ -18,6 +18,7 @@ import { useNhanDienTab } from '@/lib/nhanDienTab'
 import { ChonNgonNgu } from '@/components/ChonNgonNgu'
 import { useNhanDienTrungTam } from '@/lib/quyen'
 import { Anh } from '@/components/ui/Anh'
+import { ChuongThongBao } from '@/components/ChuongThongBao'
 
 const KHOA_THU_GON = 'lms_sidebar_thu_gon'
 
@@ -534,6 +535,8 @@ export default function Layout() {
           </Button>
 
           <h1 className="truncate text-sm font-semibold">{tenTrang}</h1>
+
+          {coQuyen('KhachHang') && <ChuongThongBao />}
         </header>
         <main className="flex-1 overflow-x-hidden p-5">
           <Outlet />

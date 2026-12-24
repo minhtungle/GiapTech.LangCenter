@@ -164,6 +164,47 @@ public class CrmTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(5_000_000m, lanThu[0].GetProperty("soTien").GetDecimal());
     }
 
+    // ---------- Sửa số cam kết ở tab Lịch sử đơn hàng (24/12/2026) ----------
+
+    /// <summary>
+    /// Sửa cam kết ⇒ còn thiếu tự tính lại, các trường khác của đơn và sổ thu giữ nguyên
+    /// (quy tắc #1). Hạ xuống dưới số đã thu thì bị chặn.
+    /// </summary>
+    [Fact]
+    public async Task Sua_cam_ket_doi_con_thieu_va_giu_nguyen_truong_khac()
+    {
+        var c = await Client();
+        var khach = await TaoKhach(c, "Khách Sửa Cam Kết");
+        var khoa = await TaoKhoa(c, "Khoá sửa cam kết", 20_000_000m);
+
+        var tao = await c.PostAsJsonAsync("/api/v1/doanh-thu", new
+        {
+            KhachHangId = khach, KhoaHocId = khoa, SoTien = 10_000_000m,
+            DonViTien = "VND", TyGiaVeVnd = 1m, GhiChu = "ghi chú gốc",
+            NgayDangKy = new DateTimeOffset(2026, 10, 10, 9, 0, 0, TimeSpan.Zero),
+            DaThuDu = true
+        });
+        tao.EnsureSuccessStatusCode();
+        var donId = await tao.Content.ReadFromJsonAsync<Guid>();
+
+        var sua = await c.PutAsJsonAsync($"/api/v1/doanh-thu/{donId}/cam-ket",
+            new { Id = donId, SoTien = 20_000_000m });
+        sua.EnsureSuccessStatusCode();
+
+        var thap = await c.PutAsJsonAsync($"/api/v1/doanh-thu/{donId}/cam-ket",
+            new { Id = donId, SoTien = 9_000_000m });
+        Assert.False(thap.IsSuccessStatusCode);
+        Assert.Contains("THU_VUOT_CAM_KET", await thap.Content.ReadAsStringAsync());
+
+        var don = (await c.GetFromJsonAsync<List<JsonElement>>(
+            $"/api/v1/khach-hang/{khach}/dang-ky"))!.Single();
+        Assert.Equal(20_000_000m, don.GetProperty("soTien").GetDecimal());
+        Assert.Equal(10_000_000m, don.GetProperty("conThieu").GetDecimal());
+        Assert.Equal("ghi chú gốc", don.GetProperty("ghiChu").GetString());
+        Assert.Equal(20_000_000m, don.GetProperty("giaGoc").GetDecimal());
+        Assert.Single(don.GetProperty("cacLanThu").EnumerateArray());
+    }
+
     // ---------- Cột "đã thu" và "phụ trách" ở màn Doanh thu (10/10/2026) ----------
 
     /// <summary>
