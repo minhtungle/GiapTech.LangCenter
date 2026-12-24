@@ -39,6 +39,9 @@ Chuông ở đầu trang (người có `KhachHang.Xem`), hỏi lại mỗi 30 gi
 Lịch sử chăm sóc với form điền sẵn gợi ý theo mốc và trạng thái *Đã mua*. **Không** tự ghi
 lịch sử chăm sóc: lưu form thì mốc mới tính là đã chăm; xoá lần chăm sóc thì việc quay lại.
 
+Chỉ mốc cao nhất đã báo mới là việc chờ. Mốc thấp bị vượt qua mà chưa chăm thì không còn nhãn
+*Chờ chăm*, bấm vào chỉ mở lịch sử chăm sóc, không điền sẵn.
+
 `GET /api/v1/toi/thong-bao` · `POST /api/v1/toi/thong-bao/{id}/da-doc` ·
 `POST /api/v1/toi/thong-bao/da-doc-tat-ca` — chỉ dữ liệu của chính người gọi.
 

@@ -114,6 +114,13 @@ public class MocTienDoTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await DiemDanh(c, buoi[1], hv);
         Assert.Equal([25, 50], (await ThongBao(c, "Lớp bao-mot-lan"))
             .Select(m => m.GetProperty("moc").GetInt32()).Order());
+        // Mốc 25% đã bị 50% vượt qua: không còn là việc chờ, cũng không tính là đã chăm.
+        var tbSau = await ThongBao(c, "Lớp bao-mot-lan");
+        var cu = tbSau.Single(m => m.GetProperty("moc").GetInt32() == 25);
+        Assert.False(cu.GetProperty("canCham").GetBoolean());
+        Assert.False(cu.GetProperty("daCham").GetBoolean());
+        Assert.True(tbSau.Single(m => m.GetProperty("moc").GetInt32() == 50)
+            .GetProperty("canCham").GetBoolean());
 
         // Trung tâm khác không thấy gì.
         var b = await Client(tenantB: true);

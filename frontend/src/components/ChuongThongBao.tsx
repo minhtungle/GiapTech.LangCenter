@@ -19,6 +19,7 @@ interface ThongBao {
   khachHangId: string | null
   daDoc: boolean
   daCham: boolean
+  canCham: boolean
 }
 
 /** FR-33 — hộp thông báo tiến độ học. Hỏi lại mỗi 30 giây. */
@@ -57,7 +58,7 @@ export function ChuongThongBao() {
     if (m.khachHangId)
       navigate(
         `/crm/khach-hang/${m.khachHangId}?tab=cham-soc`
-          + (m.daCham ? '' : `&moc=${m.id}&phanTram=${m.moc}`),
+          + (m.canCham ? `&moc=${m.id}&phanTram=${m.moc}` : ''),
       )
   }
 
@@ -118,9 +119,11 @@ export function ChuongThongBao() {
                       })}
                       {' · '}
                       {new Date(m.thoiDiemDat).toLocaleDateString(i18n.language)}
-                      <Badge variant={m.daCham ? 'ok' : 'cho'}>
-                        {t(m.daCham ? 'tienDo.daCham' : 'tienDo.choCham')}
-                      </Badge>
+                      {(m.daCham || m.canCham) && (
+                        <Badge variant={m.daCham ? 'ok' : 'cho'}>
+                          {t(m.daCham ? 'tienDo.daCham' : 'tienDo.choCham')}
+                        </Badge>
+                      )}
                     </span>
                   </button>
                 </li>

@@ -28,14 +28,15 @@ Commit `a334722` trên nhánh `feature/tien-do-hoc`.
 - Bấm thông báo hiện toast "Đã lưu" do `MutationCache` chung; mutation đánh dấu đã đọc cần
   `meta: { tuBao: true }`.
 - Hai test `NhanXetBuoiHocTests` đỏ sẵn trên `51c6763`, không phải do đợt này.
-- **Giới hạn**: lớp mới xếp một phần lịch thì phần trăm tính trên số buổi đã xếp. Mốc thấp đã
-  bỏ lỡ vẫn ghi "Chờ chăm" trong chuông dù mốc cao hơn đã chăm.
+- **Giới hạn**: lớp mới xếp một phần lịch thì phần trăm tính trên số buổi đã xếp. Mốc thấp bị
+  mốc cao hơn vượt qua thì không còn là việc chờ (đã sửa cho khớp giữa chuông và thống kê).
 - Đơn có lần thu tích "Đã nhận đủ tiền" thì nâng cam kết vẫn hiện đủ, cho đến khi bỏ tích.
-- **Chưa kiểm**: bộ E2E; giao diện sửa cam kết trên trình duyệt; dữ liệu thật xem người phụ
-  trách có đúng là sale hay là người nhập.
+- E2E: 57 qua, 10 đỏ. Chạy lại đúng các tệp đỏ trên `main` thì cũng đỏ đúng 10 test đó.
+- Giao diện sửa cam kết đã thử trên trình duyệt: đơn chuyển sang *Đã đóng đủ*.
+- **Chưa kiểm**: dữ liệu thật xem người phụ trách có đúng là sale hay là người nhập.
 
 ## Việc kế tiếp
 
-- Đẩy nhánh, mở PR.
+- Duyệt và merge PR #2.
 - Trước khi triển khai: sao lưu DB, chạy migration `ThemMocTienDo`, rà người phụ trách và
   quyền (`KhachHang`, `ThongKeDoanhThu.Xem`) của nhóm sale.

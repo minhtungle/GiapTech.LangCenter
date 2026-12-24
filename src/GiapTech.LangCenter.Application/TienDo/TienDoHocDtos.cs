@@ -12,7 +12,9 @@ namespace GiapTech.LangCenter.Application.TienDo;
 public record ThongBaoTienDoDto(
     Guid Id, int Moc, DateTimeOffset ThoiDiemDat, string TenHocVien, string TenLop,
     int SoBuoiDaDay, int TongSoBuoi, int SoBuoiCoMat,
-    Guid? KhachHangId, bool DaDoc, bool DaCham);
+    Guid? KhachHangId, bool DaDoc, bool DaCham,
+    /// <summary>Còn là việc chờ: chưa chăm và chưa bị mốc cao hơn vượt qua.</summary>
+    bool CanCham);
 
 public record HopThongBaoDto(int ChuaDoc, List<ThongBaoTienDoDto> Muc);
 
@@ -28,14 +30,23 @@ public class LayThongBaoCuaToiHandler(IAppDbContext db, ICurrentUser currentUser
         var cuaToi = db.MocTienDos.Where(m => m.NguoiNhanId == uid && m.GuiThongBao);
 
         var muc = await cuaToi
-            // Việc chưa chăm lên trước — nếu không, việc cũ trôi khỏi 50 dòng đầu.
-            .OrderBy(m => m.LichSuChamSocId != null)
-            .ThenByDescending(m => m.ThoiDiemDat)
+            // Chỉ mốc cao nhất đã báo mới là việc chờ — cùng quy tắc với tab thống kê.
+            .Select(m => new
+            {
+                Moc = m,
+                CanCham = m.LichSuChamSocId == null && !db.MocTienDos.Any(c =>
+                    c.LopHocId == m.LopHocId && c.HocVienId == m.HocVienId
+                    && c.GuiThongBao && c.Moc > m.Moc)
+            })
+            // Việc chờ lên trước — nếu không, việc cũ trôi khỏi 50 dòng đầu.
+            .OrderByDescending(x => x.CanCham)
+            .ThenByDescending(x => x.Moc.ThoiDiemDat)
             .Take(50)
-            .Select(m => new ThongBaoTienDoDto(
-                m.Id, m.Moc, m.ThoiDiemDat, m.HocVien.HoTen, m.LopHoc.Ten,
-                m.SoBuoiDaDay, m.TongSoBuoi, m.SoBuoiCoMat,
-                m.KhachHangId, m.DaDocLuc != null, m.LichSuChamSocId != null))
+            .Select(x => new ThongBaoTienDoDto(
+                x.Moc.Id, x.Moc.Moc, x.Moc.ThoiDiemDat, x.Moc.HocVien.HoTen, x.Moc.LopHoc.Ten,
+                x.Moc.SoBuoiDaDay, x.Moc.TongSoBuoi, x.Moc.SoBuoiCoMat,
+                x.Moc.KhachHangId, x.Moc.DaDocLuc != null, x.Moc.LichSuChamSocId != null,
+                x.CanCham))
             .ToListAsync(ct);
 
         return new HopThongBaoDto(await cuaToi.CountAsync(m => m.DaDocLuc == null, ct), muc);
