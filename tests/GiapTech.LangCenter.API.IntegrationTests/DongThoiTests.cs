@@ -73,6 +73,8 @@ public class DongThoiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("PhongBan", new[] { "TenantId", "PhongBanChaId", "Ten" })]
     // Trùng tên chức vụ trong cùng trung tâm thì người dùng chọn sai (FR-24).
     [InlineData("ChucVu", new[] { "TenantId", "Ten" })]
+    // FR-33: mỗi mốc báo một lần cho một học viên trong một lớp.
+    [InlineData("MocTienDo", new[] { "LopHocId", "HocVienId", "Moc" })]
     public void Rang_buoc_chi_mot_phai_co_UNIQUE_o_tang_DB(string tenEntity, string[] cot)
     {
         using var scope = factory.Services.CreateScope();

@@ -357,6 +357,15 @@ tiền" và công nợ vẫn suy từ phép trừ như trước (quy tắc #1).
 Canh bởi `CrmTests.Xac_nhan_du_tien_thi_don_het_no_du_so_tien_chua_khop`,
 `Khong_danh_dau_thi_don_van_la_no`, `Sua_lan_thu_gui_lai_co_thi_giu_nguyen_xac_nhan`.
 
+### Sửa số cam kết ở tab Lịch sử đơn hàng (24/12/2026)
+
+Đơn ghi sai cam kết (ví dụ khách mới cọc một phần) sẽ hiện *Đã đóng đủ*. Người có quyền
+`DoanhThu.Sua` bấm nút bút chì cạnh số cam kết để sửa; trạng thái tự tính lại.
+
+`PUT /api/v1/doanh-thu/{id}/cam-ket` **chỉ đổi `so_tien`** — không dùng lệnh sửa đơn vì tab này
+không có đủ các trường lệnh đó ghi đè. Cam kết thấp hơn số đã thu bị chặn
+(`THU_VUOT_CAM_KET`). Cờ `xac_nhan_du_tien` không bị đụng tới.
+
 ### Quy tắc
 
 - Khách chưa có đăng ký nào thì **không** xuất hiện ở màn Doanh thu.

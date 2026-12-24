@@ -45,6 +45,12 @@ public class MoiEndpointPhaiDuocGacTests
             "Danh sách hệ thống con người này vào được — suy từ quyền của chính họ.",
         ["ToiController.Quyen"] =
             "Quyền của chính người đang đăng nhập; gác bằng quyền sẽ thành vòng tròn.",
+        ["ToiController.ThongBao"] =
+            "FR-33 — hộp thông báo của CHÍNH người gọi, lọc theo ICurrentUser.UserId.",
+        ["ToiController.DaDoc"] =
+            "Đánh dấu đã đọc thông báo của chính mình — id người khác thì không khớp gì.",
+        ["ToiController.DaDocTatCa"] =
+            "Đánh dấu đã đọc mọi thông báo của chính mình.",
         ["ToiController.TongQuan"] =
             "FR-15 — số liệu màn Tổng quan, đã lọc qua IPhamViLopHoc về đúng phạm vi người gọi. "
             + "Gác bằng ThongKe.Xem sẽ làm giáo viên và học viên thấy màn ĐẦU TIÊN trống trơn. "

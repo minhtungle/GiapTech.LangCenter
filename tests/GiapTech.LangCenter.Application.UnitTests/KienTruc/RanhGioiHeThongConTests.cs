@@ -53,6 +53,13 @@ public class RanhGioiHeThongConTests
             + "Gác riêng bằng `KhachHang.Xem` vì endpoint này gác `LopHoc.Xem` — quyền mà giáo "
             + "viên và học viên cũng có.",
 
+        ["GhiNhanMocTienDo.cs → Crm"] =
+            "FR-33: điểm danh làm lớp đạt mốc tiến độ thì báo cho người mang khách về. Chỉ ĐỌC "
+            + "`KHACH_HANG` (id, người tạo) qua IAppDbContext, không đọc số tiền.",
+
+        ["TienDoHocDtos.cs → Crm"] =
+            "FR-33: thống kê tiến độ lọc theo người phụ trách — chỉ ĐỌC `KHACH_HANG`.",
+
         ["ThongKeNhanSuDtos.cs → Crm"] =
             "FR-29 (16/09/2026): xếp hạng nhân viên kinh doanh theo DOANH THU và SỐ HỌC VIÊN "
             + "mang về — chủ sản phẩm yêu cầu tường minh, và hai chỉ số đó chỉ CRM có. Chỉ ĐỌC "
@@ -113,6 +120,8 @@ public class RanhGioiHeThongConTests
     /// </summary>
     private static readonly Dictionary<string, string> ThuMucDungChung = new()
     {
+        ["TienDo"] =
+            "FR-33 — nối buổi học (LMS) với người phụ trách khách (CRM). Vẫn bị quét cầu nối.",
         ["QuanTri"] =
             "Hồ sơ con người, tài khoản, phân quyền — cả ba hệ thống dùng. Nhưng đọc DbSet của "
             + "hệ thống khác ở đây VẪN phải khai cầu nối (FR-25 đã khai).",

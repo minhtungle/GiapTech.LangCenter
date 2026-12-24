@@ -31,7 +31,7 @@ là đường frontend, API vẫn là `/api/v1/hoc-vien`.
 Tách ra từ một ứng dụng quản lý CLB đá bóng (04/09/2026), giữ toàn bộ tầng hệ thống. Nghiệp vụ
 LMS dựng từ 05/09/2026 theo đặc tả Vietgenedu.
 
-**31 mã FR chạy đầu-cuối** trên PostgreSQL + MinIO thật. 778 test backend · 51 frontend · 37 tệp E2E.
+**32 mã FR chạy đầu-cuối** trên PostgreSQL + MinIO thật. 778 test backend · 51 frontend · 37 tệp E2E.
 Hai test `NhanXetBuoiHocTests` và 9 tệp E2E đang đỏ — **nợ có sẵn**, xem ke-hoach.md.
 
 | Đã chạy đầu-cuối | Chưa có |
@@ -57,6 +57,7 @@ Hai test `NhanXetBuoiHocTests` và 9 tệp E2E đang đỏ — **nợ có sẵn*
 | **FR-30 LDP**: soạn nội dung 7 khối · xuất bản · trang công khai `/t/{mã}` · form liên hệ → CRM | |
 | **FR-31 Email**: SMTP riêng từng trung tâm (mật khẩu mã hoá AES-GCM) · 4 mẫu nội dung soạn bằng Tiptap · **thư báo tài khoản + hồ sơ khi tạo người dùng** (09/10) | |
 | **FR-32 Ngôn ngữ** (11/10): danh mục ngôn ngữ giảng dạy · gắn vào khoá học/sản phẩm · lọc khách hàng và doanh thu theo ngôn ngữ | |
+| **FR-33 Tiến độ học** (24/12): mốc 25/50/75/100% · chuông thông báo cho người phụ trách · việc cần chăm · thống kê | |
 
 Chi tiết và nợ kỹ thuật: [`docs/01-tong-quan/ke-hoach.md`](docs/01-tong-quan/ke-hoach.md).
 
@@ -145,8 +146,8 @@ phải xoá khi xong — không thì lần commit sau phải lọc chúng ra kh�
 |---|---|
 | **Tiến độ, lộ trình, nợ kỹ thuật** | [`docs/01-tong-quan/ke-hoach.md`](docs/01-tong-quan/ke-hoach.md) |
 | Tổng quan nghiệp vụ, đọc 1 mạch | [`docs/01-tong-quan/tong-thuat.md`](docs/01-tong-quan/tong-thuat.md) |
-| **31 mã FR** theo module | [`docs/06-nghiep-vu/`](docs/06-nghiep-vu/README.md) |
-| **ERD 54 bảng** + ràng buộc + hành vi xoá | [`docs/05-database/erd.md`](docs/05-database/erd.md) |
+| **32 mã FR** theo module | [`docs/06-nghiep-vu/`](docs/06-nghiep-vu/README.md) |
+| **ERD 55 bảng** + ràng buộc + hành vi xoá | [`docs/05-database/erd.md`](docs/05-database/erd.md) |
 | **Nhật ký theo ngày** (bối cảnh git log không có) | [`docs/nhat-ky/`](./docs/nhat-ky/README.md) |
 | Clean Architecture, luật phụ thuộc | [`docs/03-backend/clean-architecture.md`](docs/03-backend/clean-architecture.md) |
 | **Quy ước viết mã** (đặt tên, null, chú thích, test) | [`docs/08-quy-uoc/quy-uoc-code.md`](docs/08-quy-uoc/quy-uoc-code.md) |
@@ -376,7 +377,7 @@ docker run -d --name lms-pg -e POSTGRES_PASSWORD=devpass -e POSTGRES_USER=langce
 export ConnectionStrings__Default="Host=localhost;Port=55432;Database=langcenter;Username=langcenter;Password=devpass"
 dotnet ef database update --project src/GiapTech.LangCenter.Infrastructure \
   --startup-project src/GiapTech.LangCenter.API
-# → 54 bảng (+NGON_NGU 11/10) — xem docs/05-database/erd.md
+# → 55 bảng (+MOC_TIEN_DO 24/12) — xem docs/05-database/erd.md
 
 # Tạo trung tâm thử — endpoint ẩn danh, mã 7 ký tự do hệ thống sinh.
 # CẦN `CHO_TU_DANG_KY=true` lúc chạy API, nếu không endpoint trả 404 (mặc định TẮT từ

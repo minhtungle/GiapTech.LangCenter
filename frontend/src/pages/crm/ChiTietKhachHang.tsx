@@ -322,6 +322,20 @@ function TabChamSoc({ khachHangId }: { khachHangId: string }) {
   const [trangThai, setTrangThai] = useState<TrangThaiKhachHang>('DangTuVan')
   const [maLoi, setMaLoi] = useState<string | null>(null)
 
+  // FR-33: mở từ thông báo / thống kê tiến độ thì URL mang mốc cần chăm.
+  const [sp, setSp] = useSearchParams()
+  const mocId = sp.get('moc')
+  const phanTramMoc = sp.get('phanTram')
+  useEffect(() => {
+    if (!mocId || !coQuyen('KhachHang', 'Them')) return
+    setDangSua(null)
+    setHinhThuc('GoiDien')
+    // Khách của mốc đã mua rồi — mặc định "Đang tư vấn" sẽ kéo họ lùi trong phễu.
+    setTrangThai('DaMua')
+    setMaLoi(null)
+    setMoForm(true)
+  }, [mocId, coQuyen])
+
   const { data: ds = [], isLoading } = useQuery({
     queryKey: ['khach-hang', khachHangId, 'cham-soc'],
     queryFn: async () =>
@@ -339,6 +353,7 @@ function TabChamSoc({ khachHangId }: { khachHangId: string }) {
     setMoForm(false)
     setDangSua(null)
     setMaLoi(null)
+    if (mocId) setSp({ tab: 'cham-soc' }, { replace: true })
   }
 
   const luu = useMutation({
@@ -351,10 +366,12 @@ function TabChamSoc({ khachHangId }: { khachHangId: string }) {
         trangThaiSau: trangThai,
       }
       if (dangSua) await api.put(`/khach-hang/cham-soc/${dangSua.id}`, { ...than, id: dangSua.id })
-      else await api.post(`/khach-hang/${khachHangId}/cham-soc`, than)
+      else await api.post(`/khach-hang/${khachHangId}/cham-soc`, { ...than, mocTienDoId: mocId })
     },
     onSuccess: () => {
       lamMoi()
+      void qc.invalidateQueries({ queryKey: ['thong-bao'] })
+      void qc.invalidateQueries({ queryKey: ['thong-ke-tien-do'] })
       dong()
     },
     onError: (e) => setMaLoi(layMaLoi(e)),
@@ -514,7 +531,11 @@ function TabChamSoc({ khachHangId }: { khachHangId: string }) {
               rows={4}
               required
               placeholder={t('chiTietKhach.noiDungGoiY')}
-              defaultValue={dangSua?.noiDung ?? ''}
+              key={mocId ?? dangSua?.id ?? 'moi'}
+              defaultValue={
+                dangSua?.noiDung
+                ?? (mocId && phanTramMoc ? t(`tienDo.goiY.${phanTramMoc}`) : '')
+              }
             />
           </div>
 
@@ -908,6 +929,8 @@ function TabKhoaHoc({ khachHangId }: { khachHangId: string }) {
   const [moSo, setMoSo] = useState<string[]>([])
   /** Đơn đang mở form gửi yêu cầu xếp lớp (null = đóng). */
   const [guiCho, setGuiCho] = useState<DangKyKemThuDto | null>(null)
+  /** Đơn đang sửa số cam kết (null = đóng). */
+  const [camKetCho, setCamKetCho] = useState<DangKyKemThuDto | null>(null)
 
   const { data: ds = [], isLoading } = useQuery({
     queryKey: ['khach-hang', khachHangId, 'dang-ky'],
@@ -952,6 +975,17 @@ function TabKhoaHoc({ khachHangId }: { khachHangId: string }) {
   const xoaThu = useMutation({
     mutationFn: (id: string) => api.delete(`/doanh-thu/thu-tien/${id}`),
     onSuccess: lamMoi,
+  })
+
+  const suaCamKet = useMutation({
+    mutationFn: ({ id, soTien }: { id: string; soTien: number }) =>
+      api.put(`/doanh-thu/${id}/cam-ket`, { id, soTien }),
+    onSuccess: () => {
+      lamMoi()
+      setCamKetCho(null)
+      setMaLoi(null)
+    },
+    onError: (e) => setMaLoi(layMaLoi(e)),
   })
 
   const guiYeuCau = useMutation({
@@ -999,7 +1033,7 @@ function TabKhoaHoc({ khachHangId }: { khachHangId: string }) {
         </div>
       )}
 
-      {maLoi && !thuCho && <CanhBaoLoi>{t(`loi.${maLoi}`, t('loi.LOI_HE_THONG'))}</CanhBaoLoi>}
+      {maLoi && !thuCho && !camKetCho && <CanhBaoLoi>{t(`loi.${maLoi}`, t('loi.LOI_HE_THONG'))}</CanhBaoLoi>}
 
       {isLoading ? (
         <TrangTrong thongDiep={t('chung.dangTai')} />
@@ -1062,6 +1096,10 @@ function TabKhoaHoc({ khachHangId }: { khachHangId: string }) {
                         onDongY: () => xoaThu.mutate(lt.id),
                       })
                     }
+                    onSuaCamKet={() => {
+                      setMaLoi(null)
+                      setCamKetCho(d)
+                    }}
                     onGuiYeuCau={() => {
                       setMaLoi(null)
                       setGuiCho(d)
@@ -1159,6 +1197,66 @@ function TabKhoaHoc({ khachHangId }: { khachHangId: string }) {
               <Button type="submit" dangXuLy={guiYeuCau.isPending}>
                 <Send className="h-4 w-4" />
                 {t('chiTietKhach.guiYeuCau')}
+              </Button>
+            </ModalChan>
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        mo={!!camKetCho}
+        onDong={() => {
+          setCamKetCho(null)
+          setMaLoi(null)
+        }}
+        chanDoiKhiXuLy={suaCamKet.isPending}
+        tieuDe={t('chiTietKhach.suaCamKet')}
+        moTa={camKetCho?.tenMatHang}
+        rong="sm"
+      >
+        {camKetCho && (
+          <form
+            className="grid gap-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const soTien = Number(new FormData(e.currentTarget).get('camKet'))
+              hoi({
+                tieuDe: t('chung.xacNhanLuu'),
+                thongDiep: t('chiTietKhach.hoiSuaCamKet', {
+                  so: tien(soTien, camKetCho.donViTien),
+                }),
+                onDongY: () => suaCamKet.mutate({ id: camKetCho.id, soTien }),
+              })
+            }}
+          >
+            <div>
+              <Label htmlFor="camKet">
+                {t('chiTietKhach.camKet')} ({camKetCho.donViTien}) *
+              </Label>
+              <Input
+                id="camKet"
+                name="camKet"
+                type="number"
+                min={camKetCho.daThu}
+                step="0.01"
+                required
+                defaultValue={camKetCho.soTien}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t('chiTietKhach.suaCamKetGoiY', {
+                so: tien(camKetCho.daThu, camKetCho.donViTien),
+              })}
+            </p>
+
+            {maLoi && <CanhBaoLoi>{t(`loi.${maLoi}`, t('loi.LOI_HE_THONG'))}</CanhBaoLoi>}
+
+            <ModalChan>
+              <Button type="button" variant="outline" onClick={() => setCamKetCho(null)}>
+                {t('chung.huy')}
+              </Button>
+              <Button type="submit" dangXuLy={suaCamKet.isPending}>
+                {t('chung.luu')}
               </Button>
             </ModalChan>
           </form>
@@ -1298,6 +1396,7 @@ function DongDonHang({
   onGhiThu,
   onSuaThu,
   onXoaThu,
+  onSuaCamKet,
   onGuiYeuCau,
 }: {
   d: DangKyKemThuDto
@@ -1306,6 +1405,7 @@ function DongDonHang({
   onGhiThu: () => void
   onSuaThu: (lt: LanThuDto) => void
   onXoaThu: (lt: LanThuDto) => void
+  onSuaCamKet: () => void
   onGuiYeuCau: () => void
 }) {
   const { t } = useTranslation()
@@ -1344,6 +1444,17 @@ function DongDonHang({
                   người đọc không nối được hai con số. */}
               {d.donViTien !== 'VND' && (
                 <span className="ml-1 text-xs">= {tien(d.soTien * d.tyGiaVeVnd)}</span>
+              )}
+              {coQuyen('DoanhThu', 'Sua') && (
+                <button
+                  type="button"
+                  onClick={onSuaCamKet}
+                  aria-label={t('chiTietKhach.suaCamKet')}
+                  title={t('chiTietKhach.suaCamKet')}
+                  className="ml-1 inline-flex rounded p-1 align-middle hover:bg-muted hover:text-foreground"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
               )}
             </span>
 
