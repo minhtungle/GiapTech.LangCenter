@@ -40,7 +40,15 @@ public record MuaHangCommand(
     /// Sản phẩm thường trả ngay nên mặc định true ở UI; khoá học đóng nhiều đợt nên để người
     /// bán quyết. Không tự ghi thu thì tab "Số tiền đã đóng" hiện còn thiếu nguyên số.
     /// </summary>
-    bool DaThuDu) : IRequest<Guid>;
+    bool DaThuDu = false,
+    /// <summary>
+    /// Số tiền khách đóng ngay khi ghi đơn — có thể nhỏ hơn số cam kết. Có giá trị thì thắng
+    /// `DaThuDu`; 0 = chưa đóng.
+    /// </summary>
+    decimal? SoTienDaDong = null,
+    string? GhiChuThu = null,
+    /// <summary>Miễn phần còn thiếu — xem `ThuTienDangKy.XacNhanDuTien`.</summary>
+    bool XacNhanDuTien = false) : IRequest<Guid>;
 
 public class MuaHangValidator : AbstractValidator<MuaHangCommand>
 {
@@ -51,6 +59,11 @@ public class MuaHangValidator : AbstractValidator<MuaHangCommand>
         RuleFor(x => x.SoTien).GreaterThanOrEqualTo(0).WithErrorCode("SO_TIEN_KHONG_HOP_LE");
         RuleFor(x => x.TyGiaVeVnd).GreaterThan(0).WithErrorCode("TY_GIA_KHONG_HOP_LE");
         RuleFor(x => x.NoiDungChamSoc).MaximumLength(2000);
+        RuleFor(x => x.GhiChuThu).MaximumLength(500);
+        RuleFor(x => x.SoTienDaDong).GreaterThanOrEqualTo(0).WithErrorCode("SO_TIEN_KHONG_HOP_LE");
+        RuleFor(x => x.SoTienDaDong)
+            .Must((x, so) => so is null || so <= x.SoTien)
+            .WithErrorCode("THU_VUOT_CAM_KET");
         RuleFor(x => x.NgayMua)
             .GreaterThan(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero))
             .WithErrorCode("NGAY_KHONG_HOP_LE");
@@ -107,14 +120,17 @@ public class MuaHangHandler(IAppDbContext db, ICurrentUser currentUser)
         };
         db.DangKyKhoaHocs.Add(don);
 
-        if (request.DaThuDu && request.SoTien > 0)
+        var daDong = request.SoTienDaDong ?? (request.DaThuDu ? request.SoTien : 0);
+        if (daDong > 0)
         {
             db.ThuTienDangKys.Add(new Domain.Entities.ThuTienDangKy
             {
                 DangKy = don,
-                SoTien = request.SoTien,
+                SoTien = daDong,
                 NgayThu = request.NgayMua,
                 PhuongThuc = request.PhuongThuc,
+                GhiChu = string.IsNullOrWhiteSpace(request.GhiChuThu) ? null : request.GhiChuThu.Trim(),
+                XacNhanDuTien = request.XacNhanDuTien,
                 NguoiThuId = currentUser.UserId
             });
         }

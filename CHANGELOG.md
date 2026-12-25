@@ -8,6 +8,14 @@ Tiến độ và lộ trình: [`docs/01-tong-quan/ke-hoach.md`](docs/01-tong-qua
 
 ## [Unreleased]
 
+### Changed — Một khối "Thanh toán" cho ghi đơn và bổ sung thanh toán (25/12/2026)
+
+- "Số tiền thu" đổi thành **Giá chốt** (và "Cam kết" đổi theo).
+- Bỏ ô tích sẵn "Đã nhận đủ tiền": người bán nhập **số tiền đóng lần này** hoặc bấm **Đóng đủ**.
+  Trước đó gõ số khách vừa đóng vào ô giá thì đơn thành "đã đóng đủ".
+- API ghi đơn nhận thêm `soTienDaDong`, `ghiChuThu`, `xacNhanDuTien`; `daThuDu` vẫn dùng được.
+- Không đổi schema, không sửa đơn đã có.
+
 ### Added — Tiến độ học theo mốc (FR-33, 24/12/2026)
 
 Mốc 25/50/75/100% theo số buổi lớp đã dạy; chuông thông báo cho người mang khách về; việc cần

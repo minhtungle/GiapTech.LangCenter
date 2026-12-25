@@ -18,6 +18,7 @@ import { vaoHeThong, layTokenQuaApi } from './tro-giup'
  *    lượng phải có mặt ở CẢ HAI màn.
  */
 test('Hai màn ghi đơn dùng cùng tên và cùng bộ ô nhập', async ({ page, request }) => {
+  test.setTimeout(60_000) // đi qua hai màn, mỗi màn điền một đơn
   const ttE2E = await vaoHeThong(page, request, 'ghi-don')
   const token = await layTokenQuaApi(page)
 
@@ -62,6 +63,17 @@ test('Hai màn ghi đơn dùng cùng tên và cùng bộ ô nhập', async ({ pa
     await hop.getByRole('button', { name: 'Sản phẩm', exact: true }).click()
     await expect(hop.locator('#soLuong'), `${nhan}: chọn sản phẩm phải hiện ô số lượng`)
       .toBeVisible()
+
+    // Khối thanh toán: số đóng để TRỐNG, chỉ điền khi bấm "Đóng đủ" — không tự coi là đã thu.
+    await expect(hop.getByText('Đã đóng đủ'), `${nhan}: chưa chọn gì mà đã báo đủ`)
+      .toHaveCount(0)
+    await hop.locator('#mat-hang, #matHang').click()
+    await page.getByRole('option', { name: /Sách thử/ }).click()
+    await expect(hop.locator('#soTienDong'), `${nhan}: số đóng phải để trống`).toHaveValue('')
+    await expect(hop.getByText(/Còn thiếu/)).toBeVisible()
+    await hop.getByRole('button', { name: 'Đóng đủ' }).click()
+    await expect(hop.locator('#soTienDong')).toHaveValue('120000')
+    await expect(hop.getByText('Đã đóng đủ')).toBeVisible()
   }
 
   // ---------- Màn DOANH THU ----------
