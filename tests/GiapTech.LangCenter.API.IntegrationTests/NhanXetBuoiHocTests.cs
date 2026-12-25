@@ -82,7 +82,9 @@ public class NhanXetBuoiHocTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var sinh = await admin.PostAsJsonAsync($"/api/v1/lop-hoc/{lop}/sinh-lich", new
         {
-            NgayKhaiGiang = new DateOnly(2026, 10, 6),
+            // Buổi phải nằm SAU lúc ghi danh (là lúc chạy test), nếu không bảng điểm danh loại
+            // học viên ra. Ngày viết cứng 06/10/2026 đã làm hai test đỏ khi qua ngày đó.
+            NgayKhaiGiang = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(7),
             ThuTrongTuan = new[] { DayOfWeek.Tuesday },
             GioBatDau = new TimeOnly(18, 0),
             GioKetThuc = new TimeOnly(20, 0),
