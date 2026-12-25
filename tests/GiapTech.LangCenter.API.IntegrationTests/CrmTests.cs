@@ -164,6 +164,50 @@ public class CrmTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(5_000_000m, lanThu[0].GetProperty("soTien").GetDecimal());
     }
 
+    // ---------- Khối thanh toán khi ghi đơn (25/12/2026) ----------
+
+    /// <summary>
+    /// Khách đóng một phần ngay khi ghi đơn ⇒ đơn còn thiếu đúng phần còn lại, ở **cả hai**
+    /// đường tạo đơn. Đóng vượt giá chốt thì không tạo gì cả.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Ghi_don_dong_mot_phan_thi_con_thieu_phan_con_lai(bool tuManKhachHang)
+    {
+        var c = await Client();
+        var khach = await TaoKhach(c, $"Khách Đóng Một Phần {tuManKhachHang}");
+        var khoa = await TaoKhoa(c, $"Khoá đóng một phần {tuManKhachHang}", 20_000_000m);
+        var ngay = new DateTimeOffset(2026, 12, 25, 0, 0, 0, TimeSpan.Zero);
+
+        Task<HttpResponseMessage> Ghi(decimal daDong) => tuManKhachHang
+            ? c.PostAsJsonAsync($"/api/v1/khach-hang/{khach}/mua-hang", new
+            {
+                KhachHangId = khach, KhoaHocId = khoa, SoLuong = 1, SoTien = 20_000_000m,
+                DonViTien = "VND", TyGiaVeVnd = 1m, NgayMua = ngay, PhuongThuc = "TienMat",
+                HinhThucChamSoc = "GapTrucTiep", SoTienDaDong = daDong, GhiChuThu = "đợt 1"
+            })
+            : c.PostAsJsonAsync("/api/v1/doanh-thu", new
+            {
+                KhachHangId = khach, KhoaHocId = khoa, SoTien = 20_000_000m, DonViTien = "VND",
+                TyGiaVeVnd = 1m, NgayDangKy = ngay, PhuongThuc = "TienMat",
+                SoTienDaDong = daDong, GhiChuThu = "đợt 1"
+            });
+
+        var vuot = await Ghi(21_000_000m);
+        Assert.Contains("THU_VUOT_CAM_KET", await vuot.Content.ReadAsStringAsync());
+
+        (await Ghi(8_000_000m)).EnsureSuccessStatusCode();
+
+        var don = (await c.GetFromJsonAsync<List<JsonElement>>(
+            $"/api/v1/khach-hang/{khach}/dang-ky"))!.Single();
+        Assert.Equal(12_000_000m, don.GetProperty("conThieu").GetDecimal());
+        Assert.False(don.GetProperty("daXacNhanDuTien").GetBoolean());
+        var thu = Assert.Single(don.GetProperty("cacLanThu").EnumerateArray().ToList());
+        Assert.Equal(8_000_000m, thu.GetProperty("soTien").GetDecimal());
+        Assert.Equal("đợt 1", thu.GetProperty("ghiChu").GetString());
+    }
+
     // ---------- Sửa số cam kết ở tab Lịch sử đơn hàng (24/12/2026) ----------
 
     /// <summary>

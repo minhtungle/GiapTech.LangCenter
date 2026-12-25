@@ -636,3 +636,17 @@ ghi `daThu = 0`. Hai sổ độc lập — xem *Chưa làm* bên dưới.
 - **Tồn kho sản phẩm** — hiện bán không giới hạn số lượng.
 - Đổi tên bảng `DANG_KY_KHOA_HOC` → `DON_HANG` (nay chứa cả sản phẩm).
 - Nhắc lịch chăm sóc (hẹn gọi lại) — cần lịch/thông báo.
+
+## Khối "Thanh toán" khi ghi đơn và bổ sung thanh toán (25/12/2026)
+
+Hai màn ghi đơn (Khách hàng, Doanh thu) và form bổ sung / sửa lần thu dùng chung một khối
+(`KhoiThanhToan.tsx`).
+
+- **Giá chốt** = số khách cam kết trả (`DANG_KY_KHOA_HOC.so_tien`), tự điền theo giá niêm yết,
+  sửa được khi giảm giá.
+- **Số tiền đóng lần này** để trống; bấm *Đóng đủ* mới điền số còn thiếu. Không vượt giá chốt
+  (`THU_VUOT_CAM_KET`). Ghi đơn để trống được; bổ sung thì bắt buộc.
+- **Miễn phần còn thiếu** (`xac_nhan_du_tien`): chỉ hiện khi còn thiếu, không tích sẵn.
+- Ghi đơn lấy *Ngày mua* làm ngày thu. Sửa đơn không có khối này.
+
+`daThuDu` vẫn được API nhận cho client cũ; `soTienDaDong` có giá trị thì được ưu tiên.

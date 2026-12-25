@@ -24,6 +24,7 @@ import {
   type KhoaHocDto, type LanThuDto, type LichSuChamSocDto, type LoaiDonHang,
   type PhuongThucThanhToan, type SanPhamDto, type TrangThaiKhachHang,
 } from './crmTypes'
+import { KhoiThanhToan } from './KhoiThanhToan'
 
 /**
  * Mã tab (nằm trong URL) đi kèm khoá i18n — **không ghép chuỗi động**.
@@ -605,7 +606,9 @@ function FormMuaHang({
   const [tyGia, setTyGia] = useState('1')
   const [phuongThuc, setPhuongThuc] = useState<PhuongThucThanhToan>('ChuyenKhoan')
   const [hinhThuc, setHinhThuc] = useState<HinhThucChamSoc>('GapTrucTiep')
-  const [daThuDu, setDaThuDu] = useState(true)
+  const [daDong, setDaDong] = useState('')
+  const [ghiChuThu, setGhiChuThu] = useState('')
+  const [mien, setMien] = useState(false)
   const [maLoi, setMaLoi] = useState<string | null>(null)
 
   const { data: khoas = [] } = useQuery({
@@ -656,6 +659,8 @@ function FormMuaHang({
   const soTienSo = Number(soTien) || 0
   const ptXemTruoc = giaGoc === 0 ? null : (soTienSo / giaGoc) * 100
 
+  const daDongSo = Number(daDong) || 0
+
   const mua = useMutation({
     mutationFn: (fd: FormData) =>
       api.post(`/khach-hang/${khachHangId}/mua-hang`, {
@@ -669,7 +674,9 @@ function FormMuaHang({
         phuongThuc,
         hinhThucChamSoc: hinhThuc,
         noiDungChamSoc: String(fd.get('noiDung') ?? '').trim() || null,
-        daThuDu,
+        soTienDaDong: daDongSo,
+        ghiChuThu: ghiChuThu.trim() || null,
+        xacNhanDuTien: mien && daDongSo > 0,
       }),
     onSuccess: () => {
       // Làm mới cả doanh thu và danh sách khách: đơn mới hiện ở đó ngay.
@@ -682,6 +689,9 @@ function FormMuaHang({
       onDong()
       setMatHangId(null)
       setSoTien('')
+      setDaDong('')
+      setGhiChuThu('')
+      setMien(false)
       setMaLoi(null)
     },
     onError: (e) => setMaLoi(layMaLoi(e)),
@@ -762,7 +772,7 @@ function FormMuaHang({
             </div>
           )}
           <div>
-            <Label htmlFor="soTienMua">{t('doanhThu.soTien')} *</Label>
+            <Label htmlFor="soTienMua">{t('thanhToan.giaChot')} *</Label>
             <Input
               id="soTienMua"
               type="number"
@@ -817,7 +827,7 @@ function FormMuaHang({
           </div>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="ngayMua">{t('chiTietKhach.ngayMua')} *</Label>
             <Input
@@ -829,20 +839,7 @@ function FormMuaHang({
             />
           </div>
           <div>
-            <Label htmlFor="ptMua">{t('khachHang.phuongThuc')}</Label>
-            <SelectTimKiem
-              id="ptMua"
-              luaChon={CAC_PHUONG_THUC.map((x) => ({
-                giaTri: x,
-                nhan: t(`phuongThucThanhToan.${x}`),
-              }))}
-              giaTri={phuongThuc}
-              onDoi={(v) => setPhuongThuc((v as PhuongThucThanhToan) ?? 'ChuyenKhoan')}
-              choPhepXoa={false}
-            />
-          </div>
-          <div>
-            <Label htmlFor="htMua">{t('chiTietKhach.hinhThuc')}</Label>
+            <Label htmlFor="htMua">{t('thanhToan.hinhThucLienHe')}</Label>
             <SelectTimKiem
               id="htMua"
               luaChon={CAC_HINH_THUC.map((x) => ({
@@ -856,6 +853,19 @@ function FormMuaHang({
           </div>
         </div>
 
+        <KhoiThanhToan
+          soTien={daDong}
+          onSoTien={setDaDong}
+          conPhaiDong={soTienSo}
+          donVi={donVi}
+          phuongThuc={phuongThuc}
+          onPhuongThuc={setPhuongThuc}
+          ghiChu={ghiChuThu}
+          onGhiChu={setGhiChuThu}
+          mien={mien}
+          onMien={setMien}
+        />
+
         <div>
           <Label htmlFor="noiDungMua">{t('chiTietKhach.noiDung')}</Label>
           <Textarea
@@ -865,17 +875,6 @@ function FormMuaHang({
             placeholder={t('chiTietKhach.noiDungMuaGoiY')}
           />
         </div>
-
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="h-4 w-4 accent-[hsl(var(--primary))]"
-            checked={daThuDu}
-            onChange={(e) => setDaThuDu(e.target.checked)}
-          />
-          {t('chiTietKhach.daThuDu')}
-        </label>
-        <p className="text-xs text-muted-foreground">{t('chiTietKhach.daThuDuGoiY')}</p>
 
         {maLoi && <CanhBaoLoi>{t(`loi.${maLoi}`, t('loi.LOI_HE_THONG'))}</CanhBaoLoi>}
 
@@ -923,6 +922,8 @@ function TabKhoaHoc({ khachHangId }: { khachHangId: string }) {
    * quản lý xoá nợ — những ca mà số tiền mãi không khớp nhưng đơn thì xong rồi.
    */
   const [xacNhanDuTien, setXacNhanDuTien] = useState(false)
+  const [soThu, setSoThu] = useState('')
+  const [ghiChuLanThu, setGhiChuLanThu] = useState('')
   const [maLoi, setMaLoi] = useState<string | null>(null)
   const [moMuaHang, setMoMuaHang] = useState(false)
   /** Id các đơn đang mở sổ thu — mở nhiều đơn cùng lúc để so sánh được. */
@@ -949,10 +950,10 @@ function TabKhoaHoc({ khachHangId }: { khachHangId: string }) {
     mutationFn: async (fd: FormData) => {
       const than = {
         dangKyId: thuCho!.id,
-        soTien: Number(fd.get('soTien')),
+        soTien: Number(soThu),
         ngayThu: `${String(fd.get('ngayThu'))}T00:00:00Z`,
         phuongThuc,
-        ghiChu: String(fd.get('ghiChu') ?? '').trim() || null,
+        ghiChu: ghiChuLanThu.trim() || null,
         xacNhanDuTien,
       }
       if (dangSuaThu)
@@ -1073,6 +1074,8 @@ function TabKhoaHoc({ khachHangId }: { khachHangId: string }) {
                       // Không tick sẵn: xác nhận đủ tiền là quyết định có hậu quả (đơn rời
                       // khỏi danh sách nhắc nợ), người thu phải chủ động chọn.
                       setXacNhanDuTien(false)
+                      setSoThu('')
+                      setGhiChuLanThu('')
                       setMaLoi(null)
                       setThuCho(d)
                     }}
@@ -1082,6 +1085,8 @@ function TabKhoaHoc({ khachHangId }: { khachHangId: string }) {
                       // Lấy lại giá trị ĐÃ LƯU (quy tắc #1): lệnh cập nhật ghi đè trường này,
                       // để `false` cứng sẽ âm thầm bỏ xác nhận mỗi lần sửa một lần thu cũ.
                       setXacNhanDuTien(lt.xacNhanDuTien)
+                      setSoThu(String(lt.soTien))
+                      setGhiChuLanThu(lt.ghiChu ?? '')
                       setMaLoi(null)
                       setThuCho(d)
                     }}
@@ -1288,74 +1293,33 @@ function TabKhoaHoc({ khachHangId }: { khachHangId: string }) {
             }}
           >
             <p className="text-sm text-muted-foreground">
-              {t('chiTietKhach.conThieuGoiY', {
-                so: tien(thuCho.conThieu, thuCho.donViTien),
+              {t('thanhToan.tomTat', {
+                gia: tien(thuCho.soTien, thuCho.donViTien),
+                da: tien(thuCho.daThu, thuCho.donViTien),
               })}
             </p>
 
-            <div>
-              <Label htmlFor="soTien">{t('doanhThu.soTien')} *</Label>
-              <Input
-                id="soTien"
-                name="soTien"
-                type="number"
-                min={0}
-                step="0.01"
-                required
-                // Điền sẵn số CÒN THIẾU — ca hay dùng nhất là đóng hết phần còn lại.
-                defaultValue={dangSuaThu?.soTien ?? thuCho.conThieu}
-              />
-            </div>
-            <div>
-              <Label htmlFor="ngayThu">{t('chiTietKhach.ngayThu')} *</Label>
-              <Input
-                id="ngayThu"
-                name="ngayThu"
-                type="date"
-                required
-                defaultValue={
-                  dangSuaThu
-                    ? ngayChoInput(dangSuaThu.ngayThu)
-                    : new Date().toISOString().slice(0, 10)
-                }
-              />
-            </div>
-            <div>
-              <Label htmlFor="ptThu">{t('khachHang.phuongThuc')}</Label>
-              <SelectTimKiem
-                id="ptThu"
-                luaChon={CAC_PHUONG_THUC.map((p) => ({
-                  giaTri: p,
-                  nhan: t(`phuongThucThanhToan.${p}`),
-                }))}
-                giaTri={phuongThuc}
-                onDoi={(v) => setPhuongThuc((v as PhuongThucThanhToan) ?? 'ChuyenKhoan')}
-                choPhepXoa={false}
-              />
-            </div>
-            <div>
-              <Label htmlFor="ghiChuThu">{t('chung.ghiChu')}</Label>
-              <Input id="ghiChuThu" name="ghiChu" defaultValue={dangSuaThu?.ghiChu ?? ''} />
-            </div>
-
-            {/*
-              Dấu xác nhận, KHÔNG đụng vào ô số tiền (chốt 05/10/2026).
-
-              Nó trả lời câu "trung tâm còn đòi đơn này nữa không" — thứ phép trừ không trả lời
-              được khi miễn phần lẻ hay xoá nợ. Thống kê công nợ và danh sách nhắc nợ đọc cờ này.
-            */}
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-[hsl(var(--primary))]"
-                checked={xacNhanDuTien}
-                onChange={(e) => setXacNhanDuTien(e.target.checked)}
-              />
-              {t('chiTietKhach.xacNhanDuTien')}
-            </label>
-            <p className="text-xs text-muted-foreground">
-              {t('chiTietKhach.xacNhanDuTienGoiY')}
-            </p>
+            <KhoiThanhToan
+              soTien={soThu}
+              onSoTien={setSoThu}
+              batBuoc
+              // Đang sửa thì chính lần thu này được tính lại, không trừ hai lần.
+              conPhaiDong={
+                Math.round((thuCho.soTien - thuCho.daThu + (dangSuaThu?.soTien ?? 0)) * 100) / 100
+              }
+              donVi={thuCho.donViTien}
+              ngayThuMacDinh={
+                dangSuaThu
+                  ? ngayChoInput(dangSuaThu.ngayThu)
+                  : new Date().toISOString().slice(0, 10)
+              }
+              phuongThuc={phuongThuc}
+              onPhuongThuc={setPhuongThuc}
+              ghiChu={ghiChuLanThu}
+              onGhiChu={setGhiChuLanThu}
+              mien={xacNhanDuTien}
+              onMien={setXacNhanDuTien}
+            />
 
             {maLoi && <CanhBaoLoi>{t(`loi.${maLoi}`, t('loi.LOI_HE_THONG'))}</CanhBaoLoi>}
 

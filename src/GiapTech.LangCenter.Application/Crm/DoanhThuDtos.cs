@@ -307,7 +307,15 @@ public record LuuDangKyCommand(
     /// **Chỉ áp dụng khi tạo mới.** Khi SỬA đơn, cờ bị bỏ qua: các lần thu đã có là dữ liệu
     /// riêng, sửa tổng tiền đơn không được đụng vào chúng (quy tắc #1).
     /// </summary>
-    bool DaThuDu = false) : IRequest<Guid>;
+    bool DaThuDu = false,
+    /// <summary>
+    /// Số tiền khách đóng ngay khi ghi đơn — có thể nhỏ hơn số cam kết. Có giá trị thì thắng
+    /// `DaThuDu`; 0 = chưa đóng.
+    /// </summary>
+    decimal? SoTienDaDong = null,
+    string? GhiChuThu = null,
+    /// <summary>Miễn phần còn thiếu — xem `ThuTienDangKy.XacNhanDuTien`.</summary>
+    bool XacNhanDuTien = false) : IRequest<Guid>;
 
 public class LuuDangKyValidator : AbstractValidator<LuuDangKyCommand>
 {
@@ -326,6 +334,12 @@ public class LuuDangKyValidator : AbstractValidator<LuuDangKyCommand>
         // Tỷ giá 0 làm doanh thu quy đổi thành 0 một cách âm thầm — tệ hơn báo lỗi.
         RuleFor(x => x.TyGiaVeVnd).GreaterThan(0).WithErrorCode("TY_GIA_KHONG_HOP_LE");
         RuleFor(x => x.GhiChu).MaximumLength(1000);
+        RuleFor(x => x.GhiChuThu).MaximumLength(500);
+        RuleFor(x => x.SoTienDaDong).GreaterThanOrEqualTo(0).WithErrorCode("SO_TIEN_KHONG_HOP_LE");
+        RuleFor(x => x.SoTienDaDong)
+            // Sửa đơn thì trường này bị bỏ qua.
+            .Must((x, so) => so is null || so <= x.SoTien)
+            .WithErrorCode("THU_VUOT_CAM_KET");
         // Ngày mặc định (01/01/0001) đi vào cột ngày là bẫy đã gặp thật với sinh lịch
         // (08/09/2026): PostgreSQL lưu -infinity, UI hiện "1/1/1", không lỗi nào ở giữa.
         RuleFor(x => x.NgayDangKy)
@@ -393,23 +407,21 @@ public class LuuDangKyHandler(IAppDbContext db, ICurrentUser currentUser)
         dk.GhiChu = string.IsNullOrWhiteSpace(request.GhiChu) ? null : request.GhiChu.Trim();
 
         /*
-          Lần thu GỐC — chỉ khi TẠO MỚI và người bán tích "đã nhận đủ tiền".
-
-          `taoMoi` chứ không chỉ `DaThuDu`: lệnh sửa cũng đi qua đây, và sửa một đơn đã có 3
-          lần thu mà thêm lần thứ 4 bằng cả tổng tiền thì vừa sai số liệu vừa phá dữ liệu
-          người dùng đã nhập (quy tắc #1).
-
-          `SoTien > 0` vì đơn 0đ (tặng, học thử) không có gì để thu — ghi một dòng 0đ chỉ làm
-          rối lịch sử.
+          Lần thu GỐC — chỉ khi TẠO MỚI. Lệnh sửa cũng đi qua đây, và sửa một đơn đã có 3 lần
+          thu mà thêm lần thứ 4 thì vừa sai số liệu vừa phá dữ liệu người dùng đã nhập
+          (quy tắc #1). Số 0 thì không ghi dòng nào.
         */
-        if (taoMoi && request.DaThuDu && request.SoTien > 0)
+        var daDong = request.SoTienDaDong ?? (request.DaThuDu ? request.SoTien : 0);
+        if (taoMoi && daDong > 0)
         {
             db.ThuTienDangKys.Add(new Domain.Entities.ThuTienDangKy
             {
                 DangKy = dk,
-                SoTien = request.SoTien,
+                SoTien = daDong,
                 NgayThu = request.NgayDangKy,
                 PhuongThuc = request.PhuongThuc,
+                GhiChu = string.IsNullOrWhiteSpace(request.GhiChuThu) ? null : request.GhiChuThu.Trim(),
+                XacNhanDuTien = request.XacNhanDuTien,
                 NguoiThuId = currentUser.UserId
             });
         }

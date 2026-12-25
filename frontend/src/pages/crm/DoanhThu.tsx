@@ -19,6 +19,7 @@ import {
   type PhuongThucThanhToan, type SanPhamDto, type TongHopDoanhThuDto,
   type LoaiDonHang,
 } from './crmTypes'
+import { KhoiThanhToan } from './KhoiThanhToan'
 import { LocDoiNhom } from '@/components/crm/LocDoiNhom'
 import { NutLocThem } from '@/components/crm/NutLocThem'
 import type { NgonNguDto } from './NgonNgu'
@@ -66,9 +67,9 @@ export default function DoanhThu() {
   const [donVi, setDonVi] = useState<DonViTien>('VND')
   const [tyGia, setTyGia] = useState('1')
   const [phuongThuc, setPhuongThuc] = useState<PhuongThucThanhToan>('ChuyenKhoan')
-  // Ghi luôn lần thu gốc khi tạo đơn. Mặc định BẬT: phần lớn đơn ghi ở màn này là đơn đã thu
-  // tiền xong, và trước 10/10/2026 màn này không ghi lần thu nào nên đơn nào cũng "chưa thu".
-  const [daThuDu, setDaThuDu] = useState(true)
+  const [daDong, setDaDong] = useState('')
+  const [ghiChuThu, setGhiChuThu] = useState('')
+  const [mien, setMien] = useState(false)
   const [maLoi, setMaLoi] = useState<string | null>(null)
   const [maLoiBang, setMaLoiBang] = useState<string | null>(null)
 
@@ -209,8 +210,14 @@ export default function DoanhThu() {
         ghiChu: String(fd.get('ghiChu') ?? '').trim() || null,
       }
       if (dangSua) await api.put(`/doanh-thu/${dangSua.id}`, { ...than, id: dangSua.id })
-      // `daThuDu` chỉ đi kèm lệnh TẠO — backend bỏ qua nó khi sửa, gửi lên chỉ gây hiểu nhầm.
-      else await api.post('/doanh-thu', { ...than, daThuDu })
+      // Phần thanh toán chỉ đi kèm lệnh TẠO — backend bỏ qua khi sửa.
+      else
+        await api.post('/doanh-thu', {
+          ...than,
+          soTienDaDong: Number(daDong) || 0,
+          ghiChuThu: ghiChuThu.trim() || null,
+          xacNhanDuTien: mien && Number(daDong) > 0,
+        })
     },
     onSuccess: () => {
       lamMoi()
@@ -251,7 +258,9 @@ export default function DoanhThu() {
     setDonVi('VND')
     setTyGia('1')
     setPhuongThuc('ChuyenKhoan')
-    setDaThuDu(true)
+    setDaDong('')
+    setGhiChuThu('')
+    setMien(false)
     setMaLoi(null)
     setMoForm(true)
   }
@@ -464,7 +473,7 @@ export default function DoanhThu() {
                     <Th>{t('doanhThu.phuTrach')}</Th>
                     <Th>{t('doanhThu.matHang')}</Th>
                     <Th className="text-right">{t('doanhThu.giaGoc')}</Th>
-                    <Th className="text-right">{t('doanhThu.soTien')}</Th>
+                    <Th className="text-right">{t('thanhToan.giaChot')}</Th>
                     {/* Hai cột này THỪA khi mọi dòng đang hiện đều VND và đều đúng giá
                         niêm yết: "Quy đổi VND" lặp lại y hệt "Số tiền thu", "% giá gốc"
                         toàn 100%. Trên dữ liệu VIETGEN: 1056/1056 đơn rơi vào ca này, nên
@@ -733,7 +742,7 @@ export default function DoanhThu() {
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <Label htmlFor="soTien">{t('doanhThu.soTien')} *</Label>
+              <Label htmlFor="soTien">{t('thanhToan.giaChot')} *</Label>
               <Input
                 id="soTien"
                 type="number"
@@ -802,19 +811,21 @@ export default function DoanhThu() {
                 }
               />
             </div>
-            <div>
-              <Label htmlFor="phuongThuc">{t('khachHang.phuongThuc')}</Label>
-              <SelectTimKiem
-                id="phuongThuc"
-                luaChon={CAC_PHUONG_THUC.map((p) => ({
-                  giaTri: p,
-                  nhan: t(`phuongThucThanhToan.${p}`),
-                }))}
-                giaTri={phuongThuc}
-                onDoi={(v) => setPhuongThuc((v as PhuongThucThanhToan) ?? 'ChuyenKhoan')}
-                choPhepXoa={false}
-              />
-            </div>
+            {dangSua && (
+              <div>
+                <Label htmlFor="phuongThuc">{t('khachHang.phuongThuc')}</Label>
+                <SelectTimKiem
+                  id="phuongThuc"
+                  luaChon={CAC_PHUONG_THUC.map((p) => ({
+                    giaTri: p,
+                    nhan: t(`phuongThucThanhToan.${p}`),
+                  }))}
+                  giaTri={phuongThuc}
+                  onDoi={(v) => setPhuongThuc((v as PhuongThucThanhToan) ?? 'ChuyenKhoan')}
+                  choPhepXoa={false}
+                />
+              </div>
+            )}
           </div>
 
           <div>
@@ -823,22 +834,20 @@ export default function DoanhThu() {
           </div>
 
           {/* Chỉ khi TẠO MỚI: sửa đơn thì các lần thu đã có là dữ liệu riêng, không đụng
-              vào (quy tắc #1) — và backend cũng bỏ qua cờ này khi sửa. */}
+              vào (quy tắc #1). Tiền đóng thêm ghi ở "Bổ sung thanh toán". */}
           {!dangSua && (
-            <div>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-[hsl(var(--primary))]"
-                  checked={daThuDu}
-                  onChange={(e) => setDaThuDu(e.target.checked)}
-                />
-                {t('chiTietKhach.daThuDu')}
-              </label>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t('chiTietKhach.daThuDuGoiY')}
-              </p>
-            </div>
+            <KhoiThanhToan
+              soTien={daDong}
+              onSoTien={setDaDong}
+              conPhaiDong={soTienSo}
+              donVi={donVi}
+              phuongThuc={phuongThuc}
+              onPhuongThuc={setPhuongThuc}
+              ghiChu={ghiChuThu}
+              onGhiChu={setGhiChuThu}
+              mien={mien}
+              onMien={setMien}
+            />
           )}
 
           {maLoi && <CanhBaoLoi>{t(`loi.${maLoi}`, t('loi.LOI_HE_THONG'))}</CanhBaoLoi>}
